@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MauiUSBmeadowLab7.MainPage">
+
+    <HorizontalStackLayout
+        Spacing="25"
+        Padding="20,10,0,0">
+        <VerticalStackLayout>
+            <HorizontalStackLayout>
+                <Button
+                    x:Name="btnOpenClose"
+                    Text="Open"
+                    Clicked="btnOpenClose_Clicked"/>
+                <Button
+                    x:Name="btnClear"
+                    Text="Clear"
+                    Clicked="btnClear_Clicked"/>
+
+
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </HorizontalStackLayout>
+    
+</ContentPage>
