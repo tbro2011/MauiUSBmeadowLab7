@@ -1,4 +1,7 @@
-﻿namespace MauiUSBmeadowLab7
+﻿using FTD2XX_NET;
+
+
+namespace MauiUSBmeadowLab7
 {
     public partial class MainPage : ContentPage
     {
@@ -11,7 +14,12 @@
 
         private void btnOpenClose_Clicked(object sender, EventArgs e)
         {
+            RefreshDeviceList();
+        }
 
+        private void RefreshDeviceList()
+        {
+            
         }
 
         private void btnClear_Clicked(object sender, EventArgs e)
