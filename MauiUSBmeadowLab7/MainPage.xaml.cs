@@ -1,5 +1,6 @@
 ﻿using FTD2XX_NET;
 using System.Diagnostics;
+using System.Text;
 
 
 namespace MauiUSBmeadowLab7
@@ -18,6 +19,7 @@ namespace MauiUSBmeadowLab7
         // Allocate storage for device info list
         FTDI.FT_DEVICE_INFO_NODE[] ftdiDeviceList = new FTDI.FT_DEVICE_INFO_NODE[64];
         private uint packetSize = 39;
+        private uint numBytesWritten;
 
         public MainPage()
         {
@@ -202,7 +204,23 @@ namespace MauiUSBmeadowLab7
 
         private void btnSend_Clicked(object sender, EventArgs e)
         {
-
+            try
+            {
+                string messageOut = entrySend.Text;
+                messageOut += "\r\n";
+                byte[] messageBytes = Encoding.ASCII.GetBytes(messageOut);
+                ftStatus = myFtdiDevice.Write(messageBytes, messageBytes.Length, ref numBytesWritten);
+                if (ftStatus != FTDI.FT_STATUS.FT_OK)
+                {
+                    // Wait for a key press
+                    Trace.WriteLine("Failed to write to device (error " + ftStatus.ToString() + ")");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine(ex.Message);
+            }
         }
     }
 

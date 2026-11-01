@@ -35,6 +35,8 @@
                     x:Name="entrySend"
                     Text="###1111196"
                     HorizontalOptions="Center"/>
+            </HorizontalStackLayout>
+            <HorizontalStackLayout>
                 <Label
                     Text="Received Packet History"
                     HorizontalOptions="Center"/>
