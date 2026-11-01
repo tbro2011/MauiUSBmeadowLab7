@@ -63,6 +63,7 @@ namespace MauiUSBmeadowLab7
                     return;
                 }
                 Trace.WriteLine("Read data: " + readData);
+                labelRXdata.Text = readData;
                 await Task.Delay(90);
             }
         }
@@ -124,7 +125,7 @@ namespace MauiUSBmeadowLab7
                      
                     return;
                 }
-                Thread.Sleep(10);
+                //Thread.Sleep(10);
             } while (numBytesAvailable < packetSize);
 
             // Now that we have the amount of data we want available, read it
@@ -195,6 +196,11 @@ namespace MauiUSBmeadowLab7
         }
 
         private void DeviceIndex_TextChanged(object sender, TextChangedEventArgs e)
+        {
+
+        }
+
+        private void btnSend_Clicked(object sender, EventArgs e)
         {
 
         }

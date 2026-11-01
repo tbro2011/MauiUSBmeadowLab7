@@ -12,6 +12,7 @@
                     x:Name="btnOpenClose"
                     Text="Open"
                     SemanticProperties.Hint="Open comport"
+                    VerticalOptions="StartAndExpand"
                     Clicked="btnOpenClose_Clicked"/>
                 <Button
                     x:Name="btnClear"
@@ -23,7 +24,6 @@
             </HorizontalStackLayout>
         </VerticalStackLayout>
         
-        //here below
         <VerticalStackLayout>
             <HorizontalStackLayout>
                 <Button
@@ -77,7 +77,7 @@
             <Label
                 Text="Parsed Packet"/>
             <Label
-                Text="Length    Header    Number    Analog0    Analog1    Analog2    Analog3"/>
+                Text="Length    Header    Number    Analog0    Analog1    Analog2    Analog3    Analog4    Analog5    Binary"/>
             <ScrollView
                 x:Name="scrollViewParsedData"
                 MaximumHeightRequest="500"/>
@@ -86,7 +86,6 @@
                 Text="Parsed Packet"
                 MinimumWidthRequest="310"/>
         </VerticalStackLayout>
-        //end here
     </HorizontalStackLayout>
     
 </ContentPage>
