@@ -118,6 +118,26 @@ namespace MauiUSBmeadowLab7
                     Trace.WriteLine("Packet number: " + newPacketNumber);
                     Trace.WriteLine("Checksum: " + recChkSum);
                     Trace.WriteLine("Data: " + newPacket.Substring(3, 31));
+                    string parseData = $"{newPacket.Length,-14}" +
+                                       $"{newPacket.Substring(0, 3),-14}" +
+                                       $"{newPacket.Substring(3, 3),-14}" +
+                                       $"{newPacket.Substring(6, 4),-14}" +
+                                       $"{newPacket.Substring(10, 4),-14}" +
+                                       $"{newPacket.Substring(14, 4),-14}" +
+                                       $"{newPacket.Substring(18, 4),-14}" +
+                                       $"{newPacket.Substring(22, 4),-14}" +
+                                       $"{newPacket.Substring(26, 4),-14}" +
+                                       $"{newPacket.Substring(30, 4),-14}" +
+                                       $"{newPacket.Substring(34, 3),-14}" +
+                                       $"{calChkSum,-14}\r\n";
+                    if(checkBoxParsedHistory.IsChecked == true)
+                    {
+                        labelParsedData.Text = parseData + labelParsedData.Text;
+                    }
+                    else
+                    {
+                        labelParsedData.Text = parseData;
+                    }
                 }
                 else
                 {

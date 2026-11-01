@@ -79,7 +79,8 @@
             <Label
                 Text="Parsed Packet"/>
             <Label
-                Text="Length    Header    Number    Analog0    Analog1    Analog2    Analog3    Analog4    Analog5    Binary"/>
+                Text="Length    Header    Number    Analog0    Analog1    Analog2    Analog3    Analog4    Analog5    Binary    ChkSumRX  ChkSumCal"
+                x:Name="parseTitle"/>
             <ScrollView
                 x:Name="scrollViewParsedData"
                 MaximumHeightRequest="500"/>
