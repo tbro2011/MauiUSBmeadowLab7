@@ -23,6 +23,8 @@ namespace MauiUSBmeadowLab7
 
         private bool bPortOpen = false;
         private bool sendDataOK = true;
+        private string newPacket;
+        private int newPacketNumber;
 
         public MainPage()
         {
@@ -31,9 +33,9 @@ namespace MauiUSBmeadowLab7
 
         private void btnOpenClose_Clicked(object sender, EventArgs e)
         {
-            RefreshDeviceList();
             if (!bPortOpen)
             {
+                RefreshDeviceList();
                 sendDataOK = false;
                 SetupFTDIdeviceByAutoSerialNumber();
                 _ = MonitorUSBData();
@@ -82,8 +84,45 @@ namespace MauiUSBmeadowLab7
                     return;
                 }
                 Trace.WriteLine("Read data: " + readData);
-                labelRXdata.Text = readData;
+                newPacket = readData;
+                if (checkBoxHistory.IsChecked == true)
+                {
+                    labelRXdata.Text = newPacket + labelRXdata.Text;
+                }
+                else
+                {
+                    labelRXdata.Text = newPacket;
+                }
                 await Task.Delay(90);
+                if(newPacket.Length >= packetSize)
+                {
+                    ParseNewPacket();
+                }
+            }
+        }
+
+        private void ParseNewPacket()
+        {
+            if(newPacket.Substring(0,3)=="###")
+            {
+                int calChkSum = 0;
+                newPacketNumber = Convert.ToInt32(newPacket.Substring(3,3));
+                for (int i = 3; i < 34; i++)
+                {
+                    calChkSum += (byte)newPacket[i];
+                }
+                calChkSum %= 1000;
+                int recChkSum = Convert.ToInt32(newPacket.Substring(34, 3));
+                if(calChkSum == recChkSum)
+                {
+                    Trace.WriteLine("Packet number: " + newPacketNumber);
+                    Trace.WriteLine("Checksum: " + recChkSum);
+                    Trace.WriteLine("Data: " + newPacket.Substring(3, 31));
+                }
+                else
+                {
+                    Trace.WriteLine("Checksum error");
+                }
             }
         }
 
