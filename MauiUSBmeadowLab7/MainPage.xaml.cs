@@ -21,6 +21,9 @@ namespace MauiUSBmeadowLab7
         private uint packetSize = 39;
         private uint numBytesWritten;
 
+        private bool bPortOpen = false;
+        private bool sendDataOK = true;
+
         public MainPage()
         {
             InitializeComponent();
@@ -29,8 +32,22 @@ namespace MauiUSBmeadowLab7
         private void btnOpenClose_Clicked(object sender, EventArgs e)
         {
             RefreshDeviceList();
-            SetupFTDIdeviceByAutoSerialNumber();
-            _ = MonitorUSBData();
+            if (!bPortOpen)
+            {
+                sendDataOK = false;
+                SetupFTDIdeviceByAutoSerialNumber();
+                _ = MonitorUSBData();
+                btnOpenClose.Text = "Close";
+                bPortOpen = true;
+            }
+            else
+            {
+                CloseFTDIdevice();
+                btnOpenClose.Text = "Open";
+                bPortOpen = false;
+            }
+
+
         }
 
         private async Task MonitorUSBData()
@@ -221,7 +238,14 @@ namespace MauiUSBmeadowLab7
             {
                 Trace.WriteLine(ex.Message);
             }
+        }    
+        
+        private void CloseFTDIdevice()
+        {
+            // Close our device
+            ftStatus = myFtdiDevice.Close();
         }
+
     }
 
 }
