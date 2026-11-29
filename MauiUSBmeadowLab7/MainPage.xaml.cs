@@ -8,7 +8,7 @@ namespace MauiUSBmeadowLab7
     public partial class MainPage : ContentPage
     {
         //https://ftdichip.com/software-examples/code-examples/csharp-examples/]
-        //example 3: loopback for windows
+        // loopback for windows
 
         UInt32 ftdiDeviceCount = 0;
         FTDI.FT_STATUS ftStatus = FTDI.FT_STATUS.FT_OK;
