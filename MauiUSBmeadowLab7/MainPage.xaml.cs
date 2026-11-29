@@ -1,4 +1,13 @@
-﻿using FTD2XX_NET;
+﻿// ECET 230 Lab 7
+// Tori B
+// This code:
+// - Uses a DLP-USB232M to communicate between the Meadow and laptop.
+// - The Meadow sends data in packets to the laptop where it is recieved
+//   and processed by the C# MAUI application.
+// - Also, checksum is used to check for errors in the recieved data.
+//---------------------------------------------------------------------------
+
+using FTD2XX_NET;
 using System.Diagnostics;
 using System.Text;
 
