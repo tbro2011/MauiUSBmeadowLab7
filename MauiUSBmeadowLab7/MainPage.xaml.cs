@@ -16,118 +16,111 @@ namespace MauiUSBmeadowLab7
 {
     public partial class MainPage : ContentPage
     {
-        //https://ftdichip.com/software-examples/code-examples/csharp-examples/]
-        // loopback for windows
-
         UInt32 ftdiDeviceCount = 0;
         FTDI.FT_STATUS ftStatus = FTDI.FT_STATUS.FT_OK;
 
-        // Create new instance of the FTDI device class
-        FTDI myFtdiDevice = new FTDI();
+        FTDI myFtdiDevice = new FTDI(); // create FTDI object
 
-        // Allocate storage for device info list
+        // saves space for device list
         FTDI.FT_DEVICE_INFO_NODE[] ftdiDeviceList = new FTDI.FT_DEVICE_INFO_NODE[64];
-        private uint packetSize = 39; //the size of the packet we are expecting to receive from the device
-        private uint numBytesWritten; //the number of bytes written to the device
+        private uint packetSize = 39;   // the expected size of the recieved RX packet (bytes)
+        private uint numBytesWritten;   // TX byte count
 
-        private bool bPortOpen = false; //flag to indicate if the port is open or closed
-        private bool sendDataOK = true; //flag to indicate if the data was sent successfully
-        private string newPacket; //the new packet received from the device
-        private int newPacketNumber; //the packet number of the new packet received from the device
-
+        private bool bPortOpen = false; // flag for Port status (open/closed)
+        private bool sendDataOK = true; // flag for TX data status (ready/not ready)
+        private string newPacket;       // lastest RX packet
+        private int newPacketNumber;    // lastest RX packet number
         public MainPage()
         {
-            InitializeComponent(); // Initialize the UI components
+            InitializeComponent();      // init UI
         }
 
         private void btnOpenClose_Clicked(object sender, EventArgs e)
         {
-            if (!bPortOpen) //if the port is not open, open it
+            if (!bPortOpen)             // open Port
             {
-                RefreshDeviceList(); //refresh the list of devices connected to the computer
-                sendDataOK = false; //set the flag to false to indicate that we are not ready to send data yet
-                SetupFTDIdeviceByAutoSerialNumber(); //setup the FTDI device by automatically selecting the first device in the list
-                _ = MonitorUSBData(); //start monitoring the USB data in a separate task
-                btnOpenClose.Text = "Close"; //change the button text to "Close" to indicate that the port is open
-                bPortOpen = true; //set the flag to true to indicate that the port is open
+                RefreshDeviceList();    // refresh device list 
+                sendDataOK = false;     // reset TX flag
+                SetupFTDIdeviceByAutoSerialNumber(); // auto-select first FTDI devie
+                _ = MonitorUSBData();   // start USB monitoring 
+                btnOpenClose.Text = "Close"; // changing the btn text
+                bPortOpen = true;       // marks the Port open
             }
-            else //if the port is open, close it
-            {
+            else                        // close Port
                 CloseFTDIdevice(); 
                 btnOpenClose.Text = "Open";
                 bPortOpen = false;
             }
 
 
-        }
 
-        private async Task MonitorUSBData() //monitor the USB data in a separate task
+
+        private async Task MonitorUSBData()     // monitor incoming USB data
         {
-            while(myFtdiDevice.IsOpen) //while the device is open, keep monitoring the data
+            while(myFtdiDevice.IsOpen)          // monitor while port is open
             {
-                //Check the amount of data available to read
-                //In this case we know how much data we are expecting,
-                //so wait until we have all of the bytes we have sent.
-                UInt32 numBytesAvailable = 0; //the number of bytes available to read
-                do //wait until we have all of the bytes we have sent
+                // Check RX buffer
+                // Wait for a complete packet.
+                UInt32 numBytesAvailable = 0;   // available RX bytes
+                do //poll RX buffer
                 {
-                    ftStatus = myFtdiDevice.GetRxBytesAvailable(ref numBytesAvailable); //get the number of bytes available to read
-                    if (ftStatus != FTDI.FT_STATUS.FT_OK) //if there was an error getting the number of bytes available to read
+                    ftStatus = myFtdiDevice.GetRxBytesAvailable(ref numBytesAvailable); // get RX byte count
+                    if (ftStatus != FTDI.FT_STATUS.FT_OK) // check RX status
                     {
                         // Wait for a key press
-                        Trace.WriteLine("Failed to get number of bytes available to read (error " + ftStatus.ToString() + ")"); //write the error to the trace
+                        Trace.WriteLine("Failed to get number of bytes available to read (error " + ftStatus.ToString() + ")"); // Log RX count error
                         return;
                     }
-                    Thread.Sleep(10); //wait for 10 milliseconds before checking again
-                } while (numBytesAvailable < packetSize); //wait until we have all of the bytes we have sent
+                    Thread.Sleep(10); //wait for 10 ms
+                } while (numBytesAvailable < packetSize); //wait for full packet
 
-                // Now that we have the amount of data we want available, read it
+                // Read avalibale RX data
                 string readData;
                 UInt32 numBytesRead = 0;
-                // Note that the Read method is overloaded, so can read string or byte array data
+                // Read as string
                 ftStatus = myFtdiDevice.Read(out readData, numBytesAvailable, ref numBytesRead);
-                if (ftStatus != FTDI.FT_STATUS.FT_OK) //if there was an error reading the data
+                if (ftStatus != FTDI.FT_STATUS.FT_OK) //checking read status
                 {
                     // Wait for a key press
-                    Trace.WriteLine("Failed to read data (error " + ftStatus.ToString() + ")"); //write the error to the trace
+                    Trace.WriteLine("Failed to read data (error " + ftStatus.ToString() + ")"); //log read error
                     return;
                 }
-                Trace.WriteLine("Read data: " + readData); //write the data read to the trace
-                newPacket = readData;//store the data read in the newPacket variable
-                if (checkBoxHistory.IsChecked == true) //if the history checkbox is checked, append the new packet to the existing data
+                Trace.WriteLine("Read data: " + readData);              //log RX data
+                newPacket = readData;                                   //save latest RX packet
+                if (checkBoxHistory.IsChecked == true)                  // keep RX history if checkbox is checked
                 {
-                    labelRXdata.Text = newPacket + labelRXdata.Text; //append the new packet to the existing data
+                    labelRXdata.Text = newPacket + labelRXdata.Text;    //append the new packet to the existing data
                 }
                 else //if the history checkbox is not checked, replace the existing data with the new packet
                 {
-                    labelRXdata.Text = newPacket; //replace the existing data with the new packet
+                    labelRXdata.Text = newPacket;                       //show latest RX packet only
                 }
-                await Task.Delay(90); //wait for 90 milliseconds before checking again
-                if (newPacket.Length >= packetSize) //if the new packet is the expected size, parse it
+                await Task.Delay(90);                                   //wait for 90 ms
+                if (newPacket.Length >= packetSize)                     //check packet length
                 {
-                    ParseNewPacket();//parse the new packet
+                    ParseNewPacket();                                   //parse new RX packet
                 }
             }
         }
 
-        private void ParseNewPacket()  //parse the new packet received from the device
+        private void ParseNewPacket()  // process recieved packet
         {
             if(newPacket.Substring(0,3)=="###") //if the new packet starts with "###", parse it
             {
                 int calChkSum = 0;
-                newPacketNumber = Convert.ToInt32(newPacket.Substring(3,3)); //get the packet number from the new packet
-                for (int i = 3; i < 34; i++) //calculate the checksum of the new packet
+                newPacketNumber = Convert.ToInt32(newPacket.Substring(3,3)); // extracts the packet number
+                for (int i = 3; i < 34; i++) //calculates checksum of the new packet
                 {
                     calChkSum += (byte)newPacket[i];
                 }
-                calChkSum %= 1000; //
-                int recChkSum = Convert.ToInt32(newPacket.Substring(34, 3)); //get the checksum from the new packet
+                calChkSum %= 1000; // limits the checksum to 3 digits
+                int recChkSum = Convert.ToInt32(newPacket.Substring(34, 3)); // extract RX checksum
                 if (calChkSum == recChkSum) //if the calculated checksum matches the received checksum, display the packet number, checksum, and data
                 {
                     Trace.WriteLine("Packet number: " + newPacketNumber); 
                     Trace.WriteLine("Checksum: " + recChkSum);
                     Trace.WriteLine("Data: " + newPacket.Substring(3, 31));
-                    string parseData = $"{newPacket.Length,-14}" + //display the length of the new packet
+                    string parseData = $"{newPacket.Length,-14}" + //shows the length of the new packet
                                        $"{newPacket.Substring(0, 3),-14}" +
                                        $"{newPacket.Substring(3, 3),-14}" +
                                        $"{newPacket.Substring(6, 4),-14}" +
@@ -139,27 +132,27 @@ namespace MauiUSBmeadowLab7
                                        $"{newPacket.Substring(30, 4),-14}" +
                                        $"{newPacket.Substring(34, 3),-14}" +
                                        $"{calChkSum,-14}\r\n";
-                    if(checkBoxParsedHistory.IsChecked == true) //if the parsed history checkbox is checked, append the parsed data to the existing parsed data
+                    if(checkBoxParsedHistory.IsChecked == true) //keep parsed history
                     {
                         labelParsedData.Text = parseData + labelParsedData.Text;
                     }
-                    else //if the parsed history checkbox is not checked, replace the existing parsed data with the new parsed data
+                    else //show latest parsed packet only
                     {
                         labelParsedData.Text = parseData;
                     }
                 }
-                else //if the calculated checksum does not match the received checksum, display a checksum error
+                else //checksum mismatch, log error
                 {
                     Trace.WriteLine("Checksum error");
                 }
             }
         }
 
-        private void SetupFTDIdeviceByAutoSerialNumber() //setup the FTDI device by automatically selecting the first device in the list
+        private void SetupFTDIdeviceByAutoSerialNumber() // configure first FTDI device
         {
-            // Open first device in our list by serial number
+            // Open using serial number
             ftStatus = myFtdiDevice.OpenBySerialNumber(ftdiDeviceList[0].SerialNumber);
-            if (ftStatus != FTDI.FT_STATUS.FT_OK) //if there was an error opening the device
+            if (ftStatus != FTDI.FT_STATUS.FT_OK) // check open status
             {
                 // Wait for a key press
                 Trace.WriteLine("Failed to open device (error " + ftStatus.ToString() + ")");
@@ -167,10 +160,9 @@ namespace MauiUSBmeadowLab7
                 return;
             }
 
-            // Set up device data parameters
             // Set Baud rate to 115200
             ftStatus = myFtdiDevice.SetBaudRate(115200);
-            if (ftStatus != FTDI.FT_STATUS.FT_OK) //if there was an error setting the baud rate
+            if (ftStatus != FTDI.FT_STATUS.FT_OK) // check baud rate status
             {
                 // Wait for a key press
                 Trace.WriteLine("Failed to set Baud rate (error " + ftStatus.ToString() + ")");
@@ -180,7 +172,7 @@ namespace MauiUSBmeadowLab7
 
             // Set data characteristics - Data bits, Stop bits, Parity
             ftStatus = myFtdiDevice.SetDataCharacteristics(FTDI.FT_DATA_BITS.FT_BITS_8, FTDI.FT_STOP_BITS.FT_STOP_BITS_1, FTDI.FT_PARITY.FT_PARITY_NONE);
-            if (ftStatus != FTDI.FT_STATUS.FT_OK) //if there was an error setting the data characteristics
+            if (ftStatus != FTDI.FT_STATUS.FT_OK) // check serial setting status
             {
                 // Wait for a key press
                 Trace.WriteLine("Failed to set data characteristics (error " + ftStatus.ToString() + ")");
@@ -188,9 +180,9 @@ namespace MauiUSBmeadowLab7
                 return;
             }
 
-            // Set read timeout to 5 seconds, write timeout to infinite
+            // Set read (RX) timeout to 5 seconds, write (TX) timeout to infinite
             ftStatus = myFtdiDevice.SetTimeouts(5000, 0);
-            if (ftStatus != FTDI.FT_STATUS.FT_OK) //if there was an error setting the timeouts
+            if (ftStatus != FTDI.FT_STATUS.FT_OK) //check timeout status
             {
                 // Wait for a key press
                 Trace.WriteLine("Failed to set timeouts (error " + ftStatus.ToString() + ")");
