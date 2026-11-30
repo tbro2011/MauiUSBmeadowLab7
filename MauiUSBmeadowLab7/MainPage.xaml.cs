@@ -190,29 +190,28 @@ namespace MauiUSBmeadowLab7
                 return;
             }
 
-            // Check the amount of data available to read
-            // In this case we know how much data we are expecting, 
-            // so wait until we have all of the bytes we have sent.
+            // Check RX buffer
+            // wait for a complete packet before reading
             UInt32 numBytesAvailable = 0;
-            do //wait until we have all of the bytes we have sent
+            do //poll RX buffer
             {
                 ftStatus = myFtdiDevice.GetRxBytesAvailable(ref numBytesAvailable);
-                if (ftStatus != FTDI.FT_STATUS.FT_OK) //if there was an error getting the number of bytes available to read
+                if (ftStatus != FTDI.FT_STATUS.FT_OK) // check RX status
                 {
                     // Wait for a key press
                     Trace.WriteLine("Failed to get number of bytes available to read (error " + ftStatus.ToString() + ")");
                      
                     return;
                 }
-                //Thread.Sleep(10);
-            } while (numBytesAvailable < packetSize); //wait until we have all of the bytes we have sent
 
-            // Now that we have the amount of data we want available, read it
+            } while (numBytesAvailable < packetSize); //wait for full packet
+
+            //read available RX data
             string readData;
             UInt32 numBytesRead = 0;
-            // Note that the Read method is overloaded, so can read string or byte array data
+            // read as a string
             ftStatus = myFtdiDevice.Read(out readData, numBytesAvailable, ref numBytesRead);
-            if (ftStatus != FTDI.FT_STATUS.FT_OK) //if there was an error reading the data
+            if (ftStatus != FTDI.FT_STATUS.FT_OK) //check read status
             {
                 // Wait for a key press
                 Trace.WriteLine("Failed to read data (error " + ftStatus.ToString() + ")");
@@ -222,17 +221,17 @@ namespace MauiUSBmeadowLab7
             Trace.WriteLine("Read data: " + readData); 
         }
 
-        private void RefreshDeviceList() //refresh the list of devices connected to the computer
+        private void RefreshDeviceList() //scan for connected FTDI devices and display their information
         {
-            // Determine the number of FTDI devices connected to the machine
+            // get device count
             ftStatus = myFtdiDevice.GetNumberOfDevices(ref ftdiDeviceCount);
-            // Check status
-            if (ftStatus == FTDI.FT_STATUS.FT_OK) //if there was no error getting the number of devices
+            // Check device status
+            if (ftStatus == FTDI.FT_STATUS.FT_OK) //device count recieved
             {
                 Trace.WriteLine("Number of FTDI devices: " + ftdiDeviceCount.ToString());
                 Trace.WriteLine("");
             }
-            else //if there was an error getting the number of devices
+            else // device count error
             {
                 // Wait for a key press
                 Trace.WriteLine("Failed to get number of devices (error " + ftStatus.ToString() + ")");
@@ -241,7 +240,7 @@ namespace MauiUSBmeadowLab7
             }
 
             // If no devices available, return
-            if (ftdiDeviceCount == 0) //if there are no devices connected to the computer
+            if (ftdiDeviceCount == 0) // no devices detected
             {
                 // Wait for a key press
                 Trace.WriteLine("Failed to get number of devices (error " + ftStatus.ToString() + ")");
@@ -249,21 +248,21 @@ namespace MauiUSBmeadowLab7
                 return;
             }
 
-            // Populate our device list
-            ftStatus = myFtdiDevice.GetDeviceList(ftdiDeviceList); //get the list of devices connected to the computer
+            // fill device list
+            ftStatus = myFtdiDevice.GetDeviceList(ftdiDeviceList); //get the device info
 
-            if (ftStatus == FTDI.FT_STATUS.FT_OK) //if there was no error getting the list of devices
+            if (ftStatus == FTDI.FT_STATUS.FT_OK) //check device list status
             {
-                for (UInt32 i = 0; i < ftdiDeviceCount; i++) //loop through the list of devices and display their information
+                for (UInt32 i = 0; i < ftdiDeviceCount; i++) //loop through the detected devices and display their information
                 {
-                    Trace.WriteLine("Device Index: " + i.ToString()); //display the index of the device in the list
-                    Trace.WriteLine("Flags: " + String.Format("{0:x}", ftdiDeviceList[i].Flags)); //display the flags of the device in the list
-                    Trace.WriteLine("Type: " + ftdiDeviceList[i].Type.ToString()); //display the type of the device in the list
-                    Trace.WriteLine("ID: " + String.Format("{0:x}", ftdiDeviceList[i].ID)); //display the ID of the device in the list
-                    Trace.WriteLine("Location ID: " + String.Format("{0:x}", ftdiDeviceList[i].LocId)); //display the location ID of the device in the list
-                    Trace.WriteLine("Serial Number: " + ftdiDeviceList[i].SerialNumber.ToString()); //display the serial number of the device in the list
-                    Trace.WriteLine("Description: " + ftdiDeviceList[i].Description.ToString()); //display the description of the device in the list
-                    Trace.WriteLine(""); //display a blank line to separate the information of each device in the list
+                    Trace.WriteLine("Device Index: " + i.ToString()); // device index
+                    Trace.WriteLine("Flags: " + String.Format("{0:x}", ftdiDeviceList[i].Flags)); // device flags
+                    Trace.WriteLine("Type: " + ftdiDeviceList[i].Type.ToString()); // device type
+                    Trace.WriteLine("ID: " + String.Format("{0:x}", ftdiDeviceList[i].ID)); // device ID
+                    Trace.WriteLine("Location ID: " + String.Format("{0:x}", ftdiDeviceList[i].LocId)); // location ID
+                    Trace.WriteLine("Serial Number: " + ftdiDeviceList[i].SerialNumber.ToString()); // serial number
+                    Trace.WriteLine("Description: " + ftdiDeviceList[i].Description.ToString()); // device description
+                    Trace.WriteLine(""); // serperate device entries
                 }
             }
 
@@ -279,22 +278,22 @@ namespace MauiUSBmeadowLab7
 
         }
 
-        private void btnSend_Clicked(object sender, EventArgs e) //handle the click event for the btnSend button
+        private void btnSend_Clicked(object sender, EventArgs e) // send button handler
         {
-            try //try to send the data in the entrySend entry to the device
+            try //attempt TX
             {
                 string messageOut = entrySend.Text; //get the text from the entrySend entry
                 messageOut += "\r\n"; //add a carriage return and line feed to the end of the message
-                byte[] messageBytes = Encoding.ASCII.GetBytes(messageOut); //convert the message to a byte array
-                ftStatus = myFtdiDevice.Write(messageBytes, messageBytes.Length, ref numBytesWritten); //   write the message to the device
-                if (ftStatus != FTDI.FT_STATUS.FT_OK) //if there was an error writing the message to the device
+                byte[] messageBytes = Encoding.ASCII.GetBytes(messageOut); //convert the message to a ASCII bytes
+                ftStatus = myFtdiDevice.Write(messageBytes, messageBytes.Length, ref numBytesWritten); // send bytes to device
+                if (ftStatus != FTDI.FT_STATUS.FT_OK) //check TX status
                 {
                     // Wait for a key press
                     Trace.WriteLine("Failed to write to device (error " + ftStatus.ToString() + ")");
                     return;
                 }
             }
-            catch (Exception ex) //catch any exceptions that occur while trying to send the data to the device
+            catch (Exception ex) // handle TX exceptions
             {
                 Trace.WriteLine(ex.Message);
             }
